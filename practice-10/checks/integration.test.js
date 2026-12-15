@@ -38,11 +38,12 @@ test('Ошибки валидации сохраняют status/code/details н�
   const api = await setup(t);
   await assert.rejects(api.createTask({ ...value, title: ' ' }), e => e.kind === 'http' && e.status === 400 && e.code === 'VALIDATION_ERROR' && typeof e.details.title === 'string');
 });
-test('Повторная загрузка новым клиентом видит сохранённую запись', async t => {
+test('Вариант 6: задача категории 2 сохраняется после повторной загрузки новым клиентом', async t => {
   const { base } = await fixture(t);
   const a = createTaskApi(createApiClient({ baseUrl: base }));
   const b = createTaskApi(createApiClient({ baseUrl: base }));
-  const created = await a.createTask(value);
+  const created = await a.createTask({ ...value, categoryId: 2 });
+  assert.equal(created.categoryId, 2);
   assert.deepEqual(await b.getTaskById(created.id), created);
 });
 test('Удаление из другой вкладки: PATCH возвращает 404', async t => {

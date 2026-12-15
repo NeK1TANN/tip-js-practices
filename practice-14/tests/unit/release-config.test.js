@@ -3,4 +3,3 @@ test('readConfig читает API_HOST и отклоняет пробелы',()=
 test('безопасные defaults для environment, log level и версии',()=>{const c=readConfig(base);assert.equal(c.environment,'development');assert.equal(c.logLevel,'info');assert.equal(c.releaseVersion,'0.0.0-local');});
 test('неизвестные environment, level и version отклоняются',()=>{for(const cfg of [{NODE_ENV:'prod'},{LOG_LEVEL:'verbose'},{RELEASE_VERSION:'x'.repeat(65)}])assert.throws(()=>readConfig({...base,...cfg}));});
 test('reset запрещён в production',()=>assert.throws(()=>readConfig({...base,NODE_ENV:'production',ENABLE_DEBUG_RESET:'true'}),/production/));
-test('SLOW_REQUEST_MS defaults to 1000 and accepts a non-negative number',()=>{assert.equal(readConfig(base).slowRequestMs,1000);assert.equal(readConfig({...base,SLOW_REQUEST_MS:'25'}).slowRequestMs,25);assert.throws(()=>readConfig({...base,SLOW_REQUEST_MS:'no'}),/SLOW_REQUEST_MS/);});

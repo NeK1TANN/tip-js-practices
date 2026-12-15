@@ -43,15 +43,16 @@ test('полный CRUD сохраняется в PostgreSQL', { skip: !connecti
     try { await store.reset(); } finally { await pool.end(); }
   }
 });
-test('Вариант 5: создание в категории 1, перенос в категорию 2 сохраняется после нового экземпляра store', { skip: !connectionString }, async () => {
+
+test('Вариант 6: поиск q=%_ находит буквальные символы, а не wildcard', { skip: !connectionString }, async () => {
   const pool = createPool(connectionString);
+  const store = createPostgresStore(pool);
   try {
-    const first = createPostgresStore(pool);
-    await first.reset();
-    const created = await first.createTask({ title: 'Проверка варианта 21', priority: 'medium', categoryId: 1 });
-    const moved = await first.updateTask(created.id, { categoryId: 2 });
-    assert.equal(moved.categoryId, 2);
-    const afterRestart = createPostgresStore(pool);
-    assert.equal((await afterRestart.getTask(created.id)).categoryId, 2);
-  } finally { try { await createPostgresStore(pool).reset(); } finally { await pool.end(); } }
+    await store.reset();
+    const created = await store.createTask({ title: 'Проверка буквальных %_ символов', priority: 'medium', categoryId: 2 });
+    const matches = await store.listTasks({ completed: null, priority: null, categoryId: null, q: '%_' });
+    assert.deepEqual(matches.map(task => task.id), [created.id]);
+  } finally {
+    try { await store.reset(); } finally { await pool.end(); }
+  }
 });

@@ -1,4 +1,10 @@
-import assert from 'node:assert/strict'; import test from 'node:test'; import {createShutdown} from '../../src/lifecycle.js';
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {createShutdown} from '../../src/lifecycle.js';
+import {createRequestTracker} from '../../src/request-tracker.js';
+
 test('shutdown закрывает сервер и pool, записывает итог',async()=>{const events=[];const server={listening:true,close:cb=>{events.push('server');cb();}},pool={end:async()=>events.push('pool')},logger={info:event=>events.push(event)};await createShutdown({server,pool,logger})('SIGTERM');assert.deepEqual(events,['shutdown_started','server','pool','shutdown_complete']);});
 test('повторный вызов возвращает тот же Promise и не закрывает ресурсы повторно',async()=>{let calls=0;const server={listening:true,close:cb=>{calls++;setTimeout(cb,5);}},pool={end:async()=>calls++};const stop=createShutdown({server,pool,timeoutMs:100});const a=stop('SIGINT'),b=stop('SIGTERM');assert.equal(a,b);await a;assert.equal(calls,2);});
-test('shutdown ограничен таймаутом',async()=>{const server={listening:true,close:()=>{}},pool={end:async()=>{}};await assert.rejects(createShutdown({server,pool,timeoutMs:10})('SIGTERM'),/timeout/i);});
+test('shutdown ждёт завершения активного запроса перед закрытием pool',async()=>{const tracker=createRequestTracker();const finish=tracker.begin();let poolClosed=false;const server={listening:true,close:cb=>cb()};const stop=createShutdown({server,pool:{end:async()=>{poolClosed=true;}},requestTracker:tracker,timeoutMs:500});const pending=stop('SIGTERM');await new Promise(resolve=>setImmediate(resolve));assert.equal(tracker.activeCount,1);assert.equal(poolClosed,false);finish();await pending;assert.equal(poolClosed,true);assert.equal(tracker.activeCount,0);});
+test('активный запрос завершён поздно: shutdown ограничен таймаутом',async()=>{const tracker=createRequestTracker();tracker.begin();const server={listening:true,close:cb=>cb()},pool={end:async()=>{}};await assert.rejects(createShutdown({server,pool,requestTracker:tracker,timeoutMs:10})('SIGTERM'),/timeout/i);});
+test('счётчик активных запросов завершается один раз даже при close и finish',async()=>{const tracker=createRequestTracker();const finish=tracker.begin();assert.equal(tracker.activeCount,1);finish();finish();assert.equal(tracker.activeCount,0);await tracker.waitForZero();});

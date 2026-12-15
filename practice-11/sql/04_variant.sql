@@ -1,7 +1,8 @@
--- Вариант 5 (номер 21 приводится по формуле ((21-1) % 8) + 1): категории с двумя и более выполненными задачами.
-SELECT c.id, c.name, count(t.id) FILTER (WHERE t.completed) AS completed_count
-FROM public.categories c
-JOIN public.tasks t ON t.category_id=c.id
-GROUP BY c.id,c.name
-HAVING count(t.id) FILTER (WHERE t.completed) >= 2
-ORDER BY c.id;
+-- Вариант 6: невыполненные задачи категории «Проект», кроме низкого приоритета. Ожидаемые id: 4, 28, 34.
+SELECT t.id, t.title, t.priority, c.name AS category_name
+FROM public.tasks AS t
+JOIN public.categories AS c ON c.id = t.category_id
+WHERE c.name = 'Проект'
+  AND t.completed = false
+  AND t.priority <> 'low'
+ORDER BY t.id;
