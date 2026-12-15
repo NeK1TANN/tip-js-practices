@@ -1,0 +1,6 @@
+import assert from 'node:assert/strict'; import test from 'node:test'; import {readConfig} from '../../src/config.js';const base={DATABASE_URL:'postgresql://tip_app:pw@localhost/tip_tasks'};
+test('readConfig читает API_HOST и отклоняет пробелы',()=>{assert.equal(readConfig({...base,API_HOST:'0.0.0.0'}).host,'0.0.0.0');for(const API_HOST of ['','  ','has space','x'.repeat(256)])assert.throws(()=>readConfig({...base,API_HOST}),/API_HOST/);});
+test('безопасные defaults для environment, log level и версии',()=>{const c=readConfig(base);assert.equal(c.environment,'development');assert.equal(c.logLevel,'info');assert.equal(c.releaseVersion,'0.0.0-local');});
+test('неизвестные environment, level и version отклоняются',()=>{for(const cfg of [{NODE_ENV:'prod'},{LOG_LEVEL:'verbose'},{RELEASE_VERSION:'x'.repeat(65)}])assert.throws(()=>readConfig({...base,...cfg}));});
+test('reset запрещён в production',()=>assert.throws(()=>readConfig({...base,NODE_ENV:'production',ENABLE_DEBUG_RESET:'true'}),/production/));
+test('SLOW_REQUEST_MS defaults to 1000 and accepts a non-negative number',()=>{assert.equal(readConfig(base).slowRequestMs,1000);assert.equal(readConfig({...base,SLOW_REQUEST_MS:'25'}).slowRequestMs,25);assert.throws(()=>readConfig({...base,SLOW_REQUEST_MS:'no'}),/SLOW_REQUEST_MS/);});
