@@ -1,0 +1,1 @@
+export function getVisibleTasks(tasks,filter="all"){if(filter==="all")return [...tasks];if(filter==="pending")return tasks.filter(t=>!t.completed);if(filter==="completed")return tasks.filter(t=>t.completed);return [...tasks]}
